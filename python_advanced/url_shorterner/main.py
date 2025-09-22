@@ -1,14 +1,10 @@
 from flask import Flask, render_template, request
 import random
 import string
+from database import init_db
+import crud
 app = Flask(__name__)
 
-urls = {
-    "abc123": "https://www.example.com",
-    "def456": "https://www.anotherexample.com",
-    "hij789": "https://www.somethingelse.com"
-
-}
 
 def generate_code(length=6):
     characters = string.ascii_letters + string.digits
@@ -25,9 +21,9 @@ def create_short_url():
     if not original_url:
         errors.append("geen url opgegeven")
     code = generate_code()
-    while code in urls:
+    while code in crud.get_codes():
         code = generate_code()
-    urls[code] = original_url
+    crud.add_short_url(code, original_url)
 
     if errors:
         return render_template("errors.html", errors=errors), 400
@@ -35,10 +31,12 @@ def create_short_url():
 
 @app.get("/shorturl/<string:code>")
 def retrieve_url(code : str):
-    original_url = urls.get(code)
+    original_url = crud.get_original_url(code)
     if original_url:
         return {"original_url": original_url}
     else:
         return {"error": "alias bestaat niet"}, 404
+
 if __name__ == "__main__":
+    init_db()
     app.run(debug=True)
